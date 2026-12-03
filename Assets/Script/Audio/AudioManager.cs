@@ -30,12 +30,11 @@ public class AudioManager : MonoBehaviour
 
     [Header("Typing SFX Configuration")]
     [SerializeField] private string typingSfxId = "Typing";
-    [SerializeField] private float typingSfxDelay = 0.08f;
-    [Tooltip("Berapa detik suara keyboard tetap menyala setelah huruf terakhir diketik.")]
-    [SerializeField] private float typingHoldDuration = 0.28f;
+    [Tooltip("Jeda minimum antar suara ketikan (detik) agar tidak menumpuk di frame yang sama.")]
+    [SerializeField] private float typingSfxDelay = 0.025f;
 
     private float _lastTypingTime = -10f;
-    private readonly float[] _typingPitchVariants = new float[] { 0.96f, 1.0f, 1.04f };
+    private readonly float[] _typingPitchVariants = new float[] { 0.94f, 1.0f, 1.06f };
 
     private AudioSource _ambienceSource;
     private AudioSource _footstepSource;
@@ -69,18 +68,6 @@ public class AudioManager : MonoBehaviour
         PlayAmbience(ambienceId);
     }
 
-    private void Update()
-    {
-        // Hentikan suara ketikan keyboard secara otomatis jika pemain berhenti mengetik
-        if (_typingSource != null && _typingSource.isPlaying)
-        {
-            if (Time.unscaledTime - _lastTypingTime > typingHoldDuration)
-            {
-                _typingSource.Stop();
-            }
-        }
-    }
-
     private void SetupHelperSources()
     {
         AudioMixerGroup sfxGroup = sfxSource != null ? sfxSource.outputAudioMixerGroup : null;
@@ -88,7 +75,7 @@ public class AudioManager : MonoBehaviour
 
         _ambienceSource = CreateChildSource("AmbienceSource", musicGroup != null ? musicGroup : sfxGroup, true);
         _footstepSource = CreateChildSource("FootstepSource", sfxGroup, true);
-        _typingSource = CreateChildSource("TypingSource", sfxGroup, true);
+        _typingSource = CreateChildSource("TypingSource", sfxGroup, false);
     }
 
     private AudioSource CreateChildSource(string sourceName, AudioMixerGroup group, bool loop)
@@ -234,6 +221,8 @@ public class AudioManager : MonoBehaviour
     // --- Keyboard Typing SFX Methods ---
     public void PlayTypingSFX()
     {
+        if (Time.unscaledTime - _lastTypingTime < typingSfxDelay) return;
+
         if (!_sfxDict.TryGetValue(typingSfxId, out AudioItem item) && !_sfxDict.TryGetValue("Keyboard", out item))
             return;
 
@@ -241,16 +230,9 @@ public class AudioManager : MonoBehaviour
         if (_typingSource == null) SetupHelperSources();
 
         _lastTypingTime = Time.unscaledTime;
-
-        if (!_typingSource.isPlaying)
-        {
-            _typingSource.clip = item.clip;
-            _typingSource.volume = item.defaultVolume;
-            int randomIndex = UnityEngine.Random.Range(0, _typingPitchVariants.Length);
-            _typingSource.pitch = _typingPitchVariants[randomIndex];
-            _typingSource.loop = true;
-            _typingSource.Play();
-        }
+        int randomIndex = UnityEngine.Random.Range(0, _typingPitchVariants.Length);
+        _typingSource.pitch = _typingPitchVariants[randomIndex];
+        _typingSource.PlayOneShot(item.clip, item.defaultVolume);
     }
 
     public void StopTypingSFX()

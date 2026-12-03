@@ -1674,7 +1674,7 @@ MonoBehaviour:
   ambienceId: Ambience
   footstepSfxId: Footstep
   typingSfxId: Typing
-  typingSfxDelay: 0.08
+  typingSfxDelay: 0.025
   typingHoldDuration: 0.28
 --- !u!1 &594423266
 GameObject:
