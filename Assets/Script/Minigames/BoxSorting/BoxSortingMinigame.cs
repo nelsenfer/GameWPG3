@@ -224,6 +224,9 @@ namespace Game.Progression
                 if (slots[i] != null) slots[i].ResetSlot();
             }
 
+            var sideCam = FindFirstObjectByType<SideScrollCamera>();
+            if (sideCam != null) sideCam.SetCutsceneControlled(false);
+
             if (player != null) player.SetFrozen(false);
         }
 

@@ -11,7 +11,7 @@ namespace Game.Progression
 
         private void OnTriggerEnter2D(Collider2D other)
         {
-            if (director != null && other.CompareTag("Player"))
+            if (director != null && (other.CompareTag("Player") || other.GetComponent<Game.Core.PlayerController>() != null))
                 director.ZoneEntered(this);
         }
     }

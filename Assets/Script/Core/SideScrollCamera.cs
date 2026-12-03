@@ -36,6 +36,26 @@ namespace Game.Core
         private Camera cam;
         private float velocityX;
         private float velocityY;
+        private bool useCustomXBounds;
+        private float customMinX;
+        private float customMaxX;
+        private bool cutsceneControlled;
+
+        public void SetCustomXBounds(bool active, float minBoundX = 0f, float maxBoundX = 0f)
+        {
+            useCustomXBounds = active;
+            customMinX = minBoundX;
+            customMaxX = maxBoundX;
+        }
+
+        public void SetCutsceneControlled(bool controlled)
+        {
+            cutsceneControlled = controlled;
+            velocityX = 0f;
+            velocityY = 0f;
+        }
+
+        public float ClampX(float x) => ClampXToBounds(x, out _);
 
         private void Awake()
         {
@@ -65,6 +85,13 @@ namespace Game.Core
 
         private void GetXBounds(out float boundMinX, out float boundMaxX)
         {
+            if (useCustomXBounds)
+            {
+                boundMinX = customMinX;
+                boundMaxX = customMaxX;
+                return;
+            }
+
             if (backgroundRenderer != null && backgroundRenderer.sprite != null)
             {
                 Bounds b = backgroundRenderer.bounds;
@@ -120,7 +147,7 @@ namespace Game.Core
 
         private void LateUpdate()
         {
-            if (target == null) return;
+            if (cutsceneControlled || target == null) return;
 
             Vector3 pos = transform.position;
 

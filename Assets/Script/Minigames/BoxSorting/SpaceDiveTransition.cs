@@ -9,23 +9,37 @@ namespace Game.Progression
     /// <summary>
     /// Transisi ala "Space Dive" (A Space for the Unbound) saat lonceng dibunyikan.
     /// Mendukung transisi dua arah:
-    /// 1. Masuk ke Dunia Lain (Dive) - pencahayaan dan latar berubah jadi biru keruh/muram.
-    /// 2. Kembali ke Dunia Nyata (Emerge) - pencahayaan dan latar kembali ke kantor normal.
+    /// 1. Masuk ke Dunia Lain (Dive) - background berganti ke Dunia Lain (2x loop),
+    ///    MC spawn di tengah ruangan, hantu disembunyikan, dan area kanan diperluas untuk minigame.
+    /// 2. Kembali ke Dunia Nyata (Emerge) - latar kembali ke kantor dan MC kembali ke posisi terakhirnya.
     /// </summary>
     public class SpaceDiveTransition : MinigameLauncher
     {
         [Header("References")]
         [SerializeField] private PlayerController player;
+        [SerializeField] private SideScrollCamera sideScrollCamera;
         [SerializeField] private Light2D globalLight;
         [SerializeField] private SpriteRenderer officeBackground;
         [SerializeField] private GameObject otherWorldBackdrop;
         [SerializeField] private GameObject boxMinigameRoot;
+        [SerializeField] private GameObject otherWorldPuzzleRoot;
+        [SerializeField] private GameObject ghostObject;
+        [SerializeField] private Transform rightWall;
+
+        [Header("Spawn & Batas Dunia Lain")]
+        [Tooltip("Posisi spawn MC di tengah ruangan Dunia Lain (depan pintu).")]
+        [SerializeField] private Vector3 otherWorldSpawnPosition = new Vector3(-14.7f, -2.54f, 0f);
+        [Tooltip("Batas X kiri & kanan kamera saat berada di Dunia Lain (2x BG loop).")]
+        [SerializeField] private float otherWorldMinX = -33.89f;
+        [SerializeField] private float otherWorldMaxX = 32f;
+        [Tooltip("Posisi X tembok kanan saat berada di Dunia Lain.")]
+        [SerializeField] private float otherWorldRightWallX = 32f;
 
         [Header("Warna & Atmosfer Dunia Lain")]
-        [SerializeField] private Color otherWorldLightColor = new Color(0.32f, 0.52f, 0.68f, 1f);
-        [SerializeField] private float otherWorldLightIntensity = 0.82f;
+        [SerializeField] private Color otherWorldLightColor = new Color(0.75f, 0.85f, 0.92f, 1f);
+        [SerializeField] private float otherWorldLightIntensity = 0.9f;
         [SerializeField] private Color otherWorldBgTint = new Color(0.16f, 0.27f, 0.38f, 1f);
-        [SerializeField] private Color otherWorldBackdropColor = new Color(0.07f, 0.14f, 0.21f, 1f);
+        [SerializeField] private Color otherWorldBackdropColor = new Color(1f, 1f, 1f, 1f);
 
         [Header("Timing & Kamera")]
         [SerializeField] private float zoomInDuration = 0.45f;
@@ -43,6 +57,9 @@ namespace Game.Progression
         private Color originalLightColor = Color.white;
         private float originalLightIntensity = 1f;
         private Color originalBgColor = Color.white;
+        private Vector3 savedRealWorldPlayerPos;
+        private bool hasSavedRealWorldPos;
+        private float originalRightWallX = 8.96f;
 
         public override bool IsOpen => isRunning;
         public bool IsInOtherWorld => isInOtherWorld;
@@ -51,6 +68,9 @@ namespace Game.Progression
         {
             if (otherWorldBackdrop != null)
                 otherWorldBackdrop.SetActive(false);
+
+            if (otherWorldPuzzleRoot != null)
+                otherWorldPuzzleRoot.SetActive(false);
 
             EnsureReferences();
 
@@ -64,11 +84,17 @@ namespace Game.Progression
             {
                 originalBgColor = officeBackground.color;
             }
+
+            if (rightWall != null)
+            {
+                originalRightWallX = rightWall.position.x;
+            }
         }
 
         private void EnsureReferences()
         {
             if (player == null) player = FindFirstObjectByType<PlayerController>();
+            if (sideScrollCamera == null) sideScrollCamera = FindFirstObjectByType<SideScrollCamera>();
             if (globalLight == null)
             {
                 GameObject lightObj = GameObject.Find("Global Light 2D");
@@ -88,6 +114,10 @@ namespace Game.Progression
             {
                 GameObject boxObj = GameObject.Find("Minigame_Kotak_DuniaLain");
                 if (boxObj != null) boxMinigameRoot = boxObj;
+            }
+            if (ghostObject == null)
+            {
+                ghostObject = GameObject.Find("Hantu_HyperResponsibility");
             }
         }
 
@@ -113,7 +143,15 @@ namespace Game.Progression
             isRunning = true;
             EnsureReferences();
 
-            if (player != null) player.SetFrozen(true);
+            if (player != null)
+            {
+                if (!isInOtherWorld)
+                {
+                    savedRealWorldPlayerPos = player.transform.position;
+                    hasSavedRealWorldPos = true;
+                }
+                player.SetFrozen(true);
+            }
 
             // Denting lonceng & audio
             if (AudioManager.Instance != null)
@@ -162,7 +200,7 @@ namespace Game.Progression
 
             if (globalLight != null) globalLight.intensity = 0f;
 
-            // Terapkan visual Dunia Lain saat gelap
+            // Terapkan visual Dunia Lain, sembunyikan hantu, dan teleport MC ke tengah ruangan
             ApplyOtherWorldVisuals();
             isInOtherWorld = true;
 
@@ -254,7 +292,7 @@ namespace Game.Progression
 
             if (globalLight != null) globalLight.intensity = 0f;
 
-            // Kembalikan visual ke kantor normal saat gelap
+            // Kembalikan visual ke kantor normal dan kembalikan MC ke posisi terakhirnya
             ApplyRealWorldVisuals();
             isInOtherWorld = false;
 
@@ -310,13 +348,46 @@ namespace Game.Progression
             if (otherWorldBackdrop != null)
             {
                 otherWorldBackdrop.SetActive(true);
-                SpriteRenderer sr = otherWorldBackdrop.GetComponent<SpriteRenderer>();
-                if (sr != null) sr.color = otherWorldBackdropColor;
+            }
+
+            if (otherWorldPuzzleRoot != null)
+            {
+                otherWorldPuzzleRoot.SetActive(true);
             }
 
             if (boxMinigameRoot != null)
             {
                 boxMinigameRoot.SetActive(true);
+            }
+
+            // Hantu menghilang saat baru masuk ke Dunia Lain (baru muncul setelah minigame selesai)
+            if (ghostObject != null)
+            {
+                ghostObject.SetActive(false);
+            }
+
+            // Perluas batas ruangan & kamera di Dunia Lain (2x BG loop)
+            if (rightWall != null)
+            {
+                Vector3 wp = rightWall.position;
+                wp.x = otherWorldRightWallX;
+                rightWall.position = wp;
+            }
+
+            if (sideScrollCamera != null)
+            {
+                sideScrollCamera.SetCustomXBounds(true, otherWorldMinX, otherWorldMaxX);
+            }
+
+            // Spawn MC di tengah ruangan Dunia Lain
+            if (player != null)
+            {
+                player.transform.position = otherWorldSpawnPosition;
+            }
+
+            if (sideScrollCamera != null)
+            {
+                sideScrollCamera.SnapToTarget();
             }
         }
 
@@ -332,9 +403,43 @@ namespace Game.Progression
                 otherWorldBackdrop.SetActive(false);
             }
 
+            if (otherWorldPuzzleRoot != null)
+            {
+                otherWorldPuzzleRoot.SetActive(false);
+            }
+
             if (boxMinigameRoot != null)
             {
                 boxMinigameRoot.SetActive(false);
+            }
+
+            if (ghostObject != null)
+            {
+                ghostObject.SetActive(false);
+            }
+
+            // Kembalikan batas ruangan & kamera ke kantor normal
+            if (rightWall != null)
+            {
+                Vector3 wp = rightWall.position;
+                wp.x = originalRightWallX;
+                rightWall.position = wp;
+            }
+
+            if (sideScrollCamera != null)
+            {
+                sideScrollCamera.SetCustomXBounds(false);
+            }
+
+            // Kembalikan MC ke posisi terakhir di kantor
+            if (player != null && hasSavedRealWorldPos)
+            {
+                player.transform.position = savedRealWorldPlayerPos;
+            }
+
+            if (sideScrollCamera != null)
+            {
+                sideScrollCamera.SnapToTarget();
             }
         }
     }

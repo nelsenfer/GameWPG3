@@ -57,6 +57,12 @@ namespace Game.Progression
         [SerializeField] private GameObject pemicuLonceng;
         [Tooltip("Transisi Space Dive menuju Dunia Lain.")]
         [SerializeField] private SpaceDiveTransition transisiSpaceDive;
+        [Tooltip("Tombol di sisi kiri Dunia Lain untuk menghentikan hujan kertas jatuh.")]
+        [SerializeField] private GameObject tombolDuniaLain;
+        [Tooltip("Cutscene kamera menuju kertas jatuh lalu memudar menghilang.")]
+        [SerializeField] private PaperBarrierCutscene cutsceneKertasJatuh;
+        [Tooltip("Zona pemicu saat MC masuk ke sisi kanan (area minigame blok A - D).")]
+        [SerializeField] private GameObject zonaMinigameKotak;
         [Tooltip("Minigame menyusun 4 kotak (A - D) di Dunia Lain.")]
         [SerializeField] private BoxSortingMinigame minigameKotak;
         [Tooltip("Controller untuk fitur keluar-masuk dimensi yang terbuka setelah minigame selesai.")]
@@ -76,9 +82,13 @@ namespace Game.Progression
         [SerializeField] private InkFile mejaInk;
         [SerializeField] private InkFile loncengInk;
         [SerializeField] private InkFile kagetInk;
-        [Tooltip("Dialog bersama Hantu Hyper-Responsibility saat tiba di Dunia Lain.")]
+        [Tooltip("Dialog bersama Hantu Hyper-Responsibility saat tiba di Dunia Lain (opsional).")]
         [SerializeField] private InkFile duniaLainInk;
-        [Tooltip("Dialog penutup setelah ke-4 kotak berhasil disusun.")]
+        [Tooltip("Dialog MC setelah tombol ditekan dan kertas jatuh menghilang.")]
+        [SerializeField] private InkFile kertasHilangInk;
+        [Tooltip("Dialog kebingungan + hint saat MC tiba di area minigame blok A - D.")]
+        [SerializeField] private InkFile hintKotakInk;
+        [Tooltip("Dialog Hantu muncul & penutup setelah ke-4 kotak berhasil disusun.")]
         [SerializeField] private InkFile selesaiKotakInk;
 
         [Header("Efek (sambungkan nanti)")]
@@ -282,30 +292,122 @@ namespace Game.Progression
             });
             beats.Add(bunyikanLonceng);
 
-            // 8. Dialog Hantu Hyper-Responsibility di Dunia Lain -> Minigame menyusun 4 kotak (A - D)
-            var duniaLainBeat = new StoryBeat
+            // 8. Di Dunia Lain: tombol di sisi kiri untuk menghentikan penghalang kertas jatuh
+            if (tombolDuniaLain != null && cutsceneKertasJatuh != null)
             {
-                beatName = "Dunia Lain & Minigame Kotak",
-                trigger = BeatTrigger.Auto,
-                objective = "Susun ke-4 kotak beban (A - D) ke tempat yang tepat",
-                dialogue = duniaLainInk,
-                minigame = minigameKotak
-            };
-            beats.Add(duniaLainBeat);
+                var tekanTombolBeat = new StoryBeat
+                {
+                    beatName = "Tekan tombol hentikan kertas",
+                    trigger = BeatTrigger.Interact,
+                    target = tombolDuniaLain,
+                    prompt = "[E] Tekan tombol",
+                    objective = "Jelajahi ruangan ini",
+                    minigame = cutsceneKertasJatuh
+                };
+                beats.Add(tekanTombolBeat);
 
-            // 9. Dialog penutup setelah ke-4 kotak berhasil disusun
+                // 9. Dialog MC setelah kertas jatuh menghilang ("udah bisa lewat kayaknya")
+                beats.Add(new StoryBeat
+                {
+                    beatName = "Kertas jatuh hilang",
+                    trigger = BeatTrigger.Auto,
+                    objective = "Pergi ke sisi kanan ruangan",
+                    dialogue = kertasHilangInk
+                });
+            }
+
+            // 10. Masuk ke area minigame sisi kanan -> dialog kebingungan + hint -> Minigame blok A - D
+            if (zonaMinigameKotak != null)
+            {
+                var minigameBeat = new StoryBeat
+                {
+                    beatName = "Minigame Blok A-D",
+                    trigger = BeatTrigger.EnterArea,
+                    target = zonaMinigameKotak,
+                    objective = "Susun ke-4 kotak (A - D) ke tempat yang saling berkaitan",
+                    dialogue = hintKotakInk,
+                    minigame = minigameKotak
+                };
+                minigameBeat.onTriggered.AddListener(() => StartCoroutine(ArahkanKameraKePuzzleRoutine()));
+                beats.Add(minigameBeat);
+            }
+            else
+            {
+                beats.Add(new StoryBeat
+                {
+                    beatName = "Dunia Lain & Minigame Kotak",
+                    trigger = BeatTrigger.Auto,
+                    objective = "Susun ke-4 kotak (A - D) ke tempat yang saling berkaitan",
+                    dialogue = hintKotakInk != null ? hintKotakInk : duniaLainInk,
+                    minigame = minigameKotak
+                });
+            }
+
+            // 11. Setelah minigame selesai -> Hantu muncul -> Dialog Hantu -> Kembali ke kantor & buka Lonceng
             var selesaiKotakBeat = new StoryBeat
             {
-                beatName = "Selesai Minigame Kotak",
+                beatName = "Hantu Muncul & Selesai Minigame",
                 trigger = BeatTrigger.Auto,
                 clearObjective = true,
                 dialogue = selesaiKotakInk
             };
+            selesaiKotakBeat.onTriggered.AddListener(MunculkanHantuDiDekatPlayer);
             selesaiKotakBeat.onFinished.AddListener(KembaliKeDuniaAsliDanBukaLonceng);
             beats.Add(selesaiKotakBeat);
 
             if (director != null) director.LoadBeats(beats);
             else Debug.LogError("[IntroChapter] Director belum di-assign.", this);
+        }
+
+        private IEnumerator ArahkanKameraKePuzzleRoutine()
+        {
+            Camera cam = Camera.main;
+            var sideCam = FindFirstObjectByType<SideScrollCamera>();
+            if (cam == null || sideCam == null || player == null) yield break;
+
+            sideCam.SetCutsceneControlled(true);
+
+            Vector3 startPos = cam.transform.position;
+            // Geser kamera ke kanan sekitar 5.2 unit dari MC:
+            // MC tetap terlihat di sisi kiri layar, sementara beberapa kotak & tempat puzzle terlihat di sisi kanan.
+            float targetX = sideCam.ClampX(player.transform.position.x + 5.2f);
+            Vector3 targetPos = new Vector3(targetX, startPos.y, startPos.z);
+
+            float duration = 0.75f;
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float smooth = t * t * (3f - 2f * t);
+                cam.transform.position = Vector3.Lerp(startPos, targetPos, smooth);
+                yield return null;
+            }
+
+            cam.transform.position = targetPos;
+        }
+
+        private void MunculkanHantuDiDekatPlayer()
+        {
+            if (hantu == null) return;
+
+            if (player != null)
+            {
+                float offsetX = player.transform.position.x > 24f ? -3.2f : 3.2f;
+                Vector3 pos = hantu.transform.position;
+                pos.x = player.transform.position.x + offsetX;
+                pos.y = posisiYHantu;
+                hantu.transform.position = pos;
+            }
+
+            SpriteRenderer sr = hantu.GetComponent<SpriteRenderer>();
+            if (sr != null && sr.sortingOrder < 8)
+            {
+                sr.sortingOrder = 9;
+            }
+
+            hantu.SetActive(true);
+            onHantuMuncul?.Invoke();
         }
 
         private void KembaliKeDuniaAsliDanBukaLonceng()
