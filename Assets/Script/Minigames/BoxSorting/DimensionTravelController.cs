@@ -18,6 +18,9 @@ namespace Game.Progression
         [SerializeField] private SpaceDiveTransition spaceDive;
         [SerializeField] private GameObject bellButtonRoot;
         [SerializeField] private Button bellButton;
+        [SerializeField] private Image bellIconImage;
+        [SerializeField] private Sprite normalWorldBellSprite;
+        [SerializeField] private Sprite otherWorldBellSprite;
         [SerializeField] private TextMeshProUGUI bellButtonText;
         [SerializeField] private GameObject ghostObject;
 
@@ -130,8 +133,16 @@ namespace Game.Progression
 
         private void UpdateButtonVisuals()
         {
-            if (bellButtonText == null) return;
-            bellButtonText.text = isInOtherWorld ? "Kembali [L]" : "Lonceng [L]";
+            if (bellIconImage != null)
+            {
+                Sprite targetSprite = isInOtherWorld ? otherWorldBellSprite : normalWorldBellSprite;
+                if (targetSprite != null) bellIconImage.sprite = targetSprite;
+            }
+
+            if (bellButtonText != null)
+            {
+                bellButtonText.text = isInOtherWorld ? "Kembali [L]" : "[L]";
+            }
         }
     }
 }
