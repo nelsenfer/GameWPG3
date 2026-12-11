@@ -58,8 +58,55 @@ namespace Game.Progression
         {
             placedBox = box;
             if (box != null)
-                box.SetPlacedInSlot(true, transform.position + new Vector3(0f, 0.04f, 0f));
+                box.SetPlacedInSlot(true, GetPlacementPosition(box));
             RefreshIndicator();
+        }
+
+        /// <summary>
+        /// Posisi kotak saat terpasang: tepat di tengah visual child Tempat
+        /// (SpriteRenderer anak terbesar, mis. Square pada Tempat_B), bukan
+        /// di origin/pivot Tempat itu sendiri. Pivot gambar kotak ikut
+        /// dikompensasi agar gambar kotaknya yang berada di tengah, bukan origin-nya.
+        /// </summary>
+        private Vector3 GetPlacementPosition(SortableBoxInteractable box)
+        {
+            Vector3 anchor = transform.position;
+
+            SpriteRenderer best = null;
+            float bestArea = 0f;
+            foreach (Transform child in transform)
+            {
+                if (child.name == "Indikator") continue;
+
+                SpriteRenderer sr = child.GetComponent<SpriteRenderer>();
+                if (sr == null || sr.sprite == null) continue;
+
+                float area = sr.bounds.size.x * sr.bounds.size.y;
+                if (area > bestArea)
+                {
+                    bestArea = area;
+                    best = sr;
+                }
+            }
+
+            if (best != null)
+            {
+                anchor = best.bounds.center;
+                anchor.z = transform.position.z;
+            }
+
+            if (box != null)
+            {
+                SpriteRenderer boxRenderer = box.GetComponent<SpriteRenderer>();
+                if (boxRenderer != null && boxRenderer.sprite != null)
+                {
+                    Vector3 boxOffset = boxRenderer.bounds.center - box.transform.position;
+                    boxOffset.z = 0f;
+                    anchor -= boxOffset;
+                }
+            }
+
+            return anchor;
         }
 
         public SortableBoxInteractable TakeBox()

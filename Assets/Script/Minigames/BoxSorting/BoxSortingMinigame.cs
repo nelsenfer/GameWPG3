@@ -110,14 +110,11 @@ namespace Game.Progression
             SpriteRenderer sr = go.GetComponent<SpriteRenderer>();
             if (sr == null) sr = go.AddComponent<SpriteRenderer>();
             if (sr.sprite == null && squareSprite != null) sr.sprite = squareSprite;
-            if (sr.color == Color.white) sr.color = slotColor;
-            sr.sortingOrder = 4;
+                        sr.sortingOrder = 4;
 
             BoxCollider2D col = go.GetComponent<BoxCollider2D>();
             if (col == null) col = go.AddComponent<BoxCollider2D>();
             col.isTrigger = true;
-            col.offset = new Vector2(0f, 0.55f);
-            col.size = new Vector2(1.15f, 2.2f);
 
             // Label text di bawah pedestal
             Transform labelTr = go.transform.Find("Label");
@@ -134,8 +131,7 @@ namespace Game.Progression
             tmp.text = id;
             tmp.fontSize = 3.2f;
             tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = new Color(0.65f, 0.82f, 0.95f, 0.75f);
-            tmp.rectTransform.sizeDelta = new Vector2(2f, 1f);
+                        tmp.rectTransform.sizeDelta = new Vector2(2f, 1f);
             MeshRenderer mr = tmp.GetComponent<MeshRenderer>();
             if (mr != null) mr.sortingOrder = 5;
 
@@ -152,8 +148,7 @@ namespace Game.Progression
             SpriteRenderer indSr = indTr.GetComponent<SpriteRenderer>();
             if (indSr == null) indSr = indTr.gameObject.AddComponent<SpriteRenderer>();
             if (indSr.sprite == null && squareSprite != null) indSr.sprite = squareSprite;
-            indSr.color = indicatorOffColor;
-            indSr.sortingOrder = 8;
+                        indSr.sortingOrder = 8;
         }
 
         private void EnsureBoxVisuals(GameObject go, string id)
@@ -163,14 +158,11 @@ namespace Game.Progression
             SpriteRenderer sr = go.GetComponent<SpriteRenderer>();
             if (sr == null) sr = go.AddComponent<SpriteRenderer>();
             if (sr.sprite == null && squareSprite != null) sr.sprite = squareSprite;
-            if (sr.color == Color.white) sr.color = boxColor;
-            sr.sortingOrder = 6;
+                        sr.sortingOrder = 6;
 
             BoxCollider2D col = go.GetComponent<BoxCollider2D>();
             if (col == null) col = go.AddComponent<BoxCollider2D>();
             col.isTrigger = true;
-            col.offset = new Vector2(0f, 0.65f);
-            col.size = new Vector2(1.1f, 2.3f);
 
             // Inner box
             Transform borderTr = go.transform.Find("InnerBox");
@@ -185,8 +177,7 @@ namespace Game.Progression
             SpriteRenderer innerSr = borderTr.GetComponent<SpriteRenderer>();
             if (innerSr == null) innerSr = borderTr.gameObject.AddComponent<SpriteRenderer>();
             if (innerSr.sprite == null && squareSprite != null) innerSr.sprite = squareSprite;
-            innerSr.color = new Color(boxColor.r * 0.72f, boxColor.g * 0.72f, boxColor.b * 0.72f, 1f);
-            innerSr.sortingOrder = 7;
+                        innerSr.sortingOrder = 7;
 
             // Huruf
             Transform textTr = go.transform.Find("Huruf");
@@ -204,8 +195,7 @@ namespace Game.Progression
             tmp.fontSize = 5.2f;
             tmp.fontStyle = FontStyles.Bold;
             tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = boxBorderColor;
-            tmp.rectTransform.sizeDelta = new Vector2(1.5f, 1.5f);
+                        tmp.rectTransform.sizeDelta = new Vector2(1.5f, 1.5f);
             MeshRenderer mr = tmp.GetComponent<MeshRenderer>();
             if (mr != null) mr.sortingOrder = 8;
         }

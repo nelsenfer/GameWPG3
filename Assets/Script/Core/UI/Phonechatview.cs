@@ -38,6 +38,7 @@ namespace Game.Dialogue.UI
         [SerializeField] private GameObject threadRoot;
         [SerializeField] private GameObject threadHeader;
         [SerializeField] private TMP_Text threadNameText;
+        [SerializeField] private TMP_Text threadStatusText;
         [SerializeField] private Image threadAvatar;
         [SerializeField] private GameObject backButton;
 
@@ -45,6 +46,9 @@ namespace Game.Dialogue.UI
         [SerializeField] private GameObject holdHint;
         [SerializeField] private Image holdFill;
         [SerializeField] private TMP_InputField inputField;
+        [SerializeField] private GameObject objectiveHUD;
+        [SerializeField] private GameObject historyHUD;
+        [SerializeField] private GameObject comicBubleHUD;
 
         /// <summary>Wadah bubble. Utamakan Content milik ScrollRect agar tidak salah isi di Inspector.</summary>
         private RectTransform ContentRoot =>
@@ -66,6 +70,9 @@ namespace Game.Dialogue.UI
         public void SetPhoneVisible(bool visible)
         {
             if (phoneRoot != null) phoneRoot.SetActive(visible);
+            if (objectiveHUD != null) objectiveHUD.SetActive(!visible);
+            if (historyHUD != null) historyHUD.SetActive(!visible);
+            if (comicBubleHUD != null) comicBubleHUD.SetActive(!visible);
         }
 
         // ---------- Layar ----------
@@ -157,11 +164,9 @@ namespace Game.Dialogue.UI
         public void SetIncomingTyping(bool isTyping, CharacterData speaker = null)
         {
             SetPlaceholderText(isTyping ? "Lawan bicara sedang mengetik..." : string.Empty);
-            if (threadNameText != null && speaker != null && !speaker.isPlayerSide)
+            if (threadStatusText != null && speaker != null && !speaker.isPlayerSide)
             {
-                threadNameText.text = isTyping
-                    ? $"{speaker.displayName} <size=72%><color=#88D4AB>• mengetik...</color></size>"
-                    : speaker.displayName;
+                threadStatusText.text = isTyping ? "typing" : "active";
             }
         }
 

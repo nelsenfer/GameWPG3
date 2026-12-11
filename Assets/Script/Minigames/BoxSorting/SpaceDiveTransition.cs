@@ -25,6 +25,10 @@ namespace Game.Progression
         [SerializeField] private GameObject otherWorldPuzzleRoot;
         [SerializeField] private GameObject ghostObject;
         [SerializeField] private Transform rightWall;
+        [Tooltip("Pembatas (wall) yang hanya aktif di Dunia Lain.")]
+        [SerializeField] private GameObject otherWorldBoundsRoot;
+        [Tooltip("Pembatas (wall) yang hanya aktif di Dunia Normal.")]
+        [SerializeField] private GameObject realWorldBoundsRoot;
 
         [Header("Spawn & Batas Dunia Lain")]
         [Tooltip("Posisi spawn MC di tengah ruangan Dunia Lain (depan pintu).")]
@@ -118,6 +122,14 @@ namespace Game.Progression
             if (ghostObject == null)
             {
                 ghostObject = GameObject.Find("Hantu_HyperResponsibility");
+            }
+            if (otherWorldBoundsRoot == null)
+            {
+                otherWorldBoundsRoot = GameObject.Find("pembatas_Dunia lain");
+            }
+            if (realWorldBoundsRoot == null)
+            {
+                realWorldBoundsRoot = GameObject.Find("pembatas_Dunia Normal");
             }
         }
 
@@ -366,13 +378,19 @@ namespace Game.Progression
                 ghostObject.SetActive(false);
             }
 
-            // Perluas batas ruangan & kamera di Dunia Lain (2x BG loop)
-            if (rightWall != null)
+            // Pembatas: aktifkan yang Dunia Lain, matikan yang Dunia Normal
+            if (otherWorldBoundsRoot != null)
             {
-                Vector3 wp = rightWall.position;
-                wp.x = otherWorldRightWallX;
-                rightWall.position = wp;
+                otherWorldBoundsRoot.SetActive(true);
             }
+
+            if (realWorldBoundsRoot != null)
+            {
+                realWorldBoundsRoot.SetActive(false);
+            }
+
+            // Perluas batas kamera di Dunia Lain (2x BG loop).
+            // Posisi rightWall tidak diubah dari kode agar tetap seperti di scene.
 
             if (sideScrollCamera != null)
             {
@@ -418,13 +436,18 @@ namespace Game.Progression
                 ghostObject.SetActive(false);
             }
 
-            // Kembalikan batas ruangan & kamera ke kantor normal
-            if (rightWall != null)
+            // Pembatas: aktifkan yang Dunia Normal, matikan yang Dunia Lain
+            if (realWorldBoundsRoot != null)
             {
-                Vector3 wp = rightWall.position;
-                wp.x = originalRightWallX;
-                rightWall.position = wp;
+                realWorldBoundsRoot.SetActive(true);
             }
+
+            if (otherWorldBoundsRoot != null)
+            {
+                otherWorldBoundsRoot.SetActive(false);
+            }
+
+            // Kembalikan batas kamera ke kantor normal (posisi rightWall tidak diubah dari kode)
 
             if (sideScrollCamera != null)
             {

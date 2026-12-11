@@ -92,8 +92,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
-  m_fontSizeBase: 36
+  m_fontSize: 24
+  m_fontSizeBase: 24
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -205,8 +205,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
-  m_Type: 0
+  m_Sprite: {fileID: -5053242843772044578, guid: be6fe1886bc7ba94e997643338f200b4, type: 3}
+  m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -214,7 +214,7 @@ MonoBehaviour:
   m_FillClockwise: 1
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_PixelsPerUnitMultiplier: 3
 --- !u!114 &5515357048688066186
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -228,10 +228,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Padding:
-    m_Left: 15
+    m_Left: 25
     m_Right: 15
     m_Top: 10
-    m_Bottom: 10
+    m_Bottom: 65
   m_ChildAlignment: 0
   m_Spacing: 0
   m_ChildForceExpandWidth: 0
@@ -326,10 +326,11 @@ MonoBehaviour:
   dialogueText: {fileID: 9198331451881295197}
   bubbleBackground: {fileID: 6861773566419453797}
   npcBubbleColor: {r: 1, g: 1, b: 1, a: 1}
-  playerBubbleColor: {r: 0.7, g: 0.85, b: 1, a: 1}
+  playerBubbleColor: {r: 1, g: 1, b: 1, a: 1}
   bubbleLayout: {fileID: 4898995954273085699}
   maxBubbleWidth: 450
   horizontalPadding: 30
+  verticalPadding: 30
 --- !u!114 &3145388199043668479
 MonoBehaviour:
   m_ObjectHideFlags: 0

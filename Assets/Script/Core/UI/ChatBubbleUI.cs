@@ -27,9 +27,10 @@ namespace Game.Dialogue.UI
         [Tooltip("Layout Element di objek Bubble. Kosong = fitur ini mati.")]
         [SerializeField] private LayoutElement bubbleLayout;
         [Tooltip("Lebar maksimal bubble. Teks yang lebih panjang turun ke baris berikutnya.")]
-        [SerializeField] private float maxBubbleWidth = 450f;
+        [SerializeField] private float maxBubbleWidth = 200f;
         [Tooltip("Total padding kiri + kanan pada Bubble (samakan dengan Vertical Layout Group-nya).")]
         [SerializeField] private float horizontalPadding = 30f;
+[SerializeField] private float verticalPadding = 30f;
 
         /// <summary>Teks isi dialog (dipakai chat HP untuk efek mengetik).</summary>
         public TMP_Text DialogueText => dialogueText;
@@ -44,8 +45,11 @@ namespace Game.Dialogue.UI
 
             if (bubbleLayout != null && dialogueText != null)
             {
-                float wanted = dialogueText.preferredWidth + horizontalPadding;
-                bubbleLayout.preferredWidth = Mathf.Min(wanted, maxBubbleWidth);
+                float wantedWidth = dialogueText.preferredWidth + horizontalPadding;
+                bubbleLayout.preferredWidth = Mathf.Min(wantedWidth, maxBubbleWidth);
+
+                float wantedHeight = dialogueText.preferredHeight + verticalPadding;
+                bubbleLayout.preferredHeight = wantedHeight;
             }
 
             if (portraitImage != null && portraitImage != bubbleBackground)
